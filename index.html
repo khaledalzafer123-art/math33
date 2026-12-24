@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>لوحة دينز التعليمية (الطرح والاستلاف) - أ/ خالد آل ظافر</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        body { font-family: 'Arial', sans-serif; display: flex; flex-direction: column; align-items: center; background-color: #f0f2f5; padding: 20px; }
+        .main-container { width: 950px; border: 3px solid #000; background: white; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        
+        .header { background-color: #ffccd5; padding: 15px; text-align: center; font-size: 26px; font-weight: bold; margin-bottom: 20px; border: 2px solid #000; }
+
+        .mode-selector { text-align: center; margin-bottom: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+        .mode-btn { padding: 6px 12px; font-size: 14px; cursor: pointer; border: 2px solid #000; background: #eee; font-weight: bold; border-radius: 6px; }
+        .mode-btn.active { background-color: #e74c3c; color: white; }
+
+        /* تنبيه الاستلاف */
+        .borrow-alert {
+            display: none;
+            background-color: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffeeba;
+            padding: 12px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 8px;
+        }
+        .borrow-alert button {
+            margin-right: 10px;
+            padding: 5px 12px;
+            font-size: 15px;
+            font-weight: bold;
+            background-color: #e67e22;
+            color: white;
+            border: 2px solid #000;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        /* الجدول الأساسي لضمان المحاذاة العمودية */
+        .master-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .master-table td, .master-table th { 
+            border: 2px solid #000; 
+            height: 65px; 
+            text-align: center; 
+            font-size: 24px; 
+            position: relative; 
+            padding: 0;
+        }
+
+        /* ألوان الأعمدة المتسلسلة */
+        .col-ones { background-color: #fff2cc; }
+        .col-tens { background-color: #e2f0d9; }
+        .col-hundreds { background-color: #d0e7ff; }
+        .col-thousands { background-color: #fce4d6; }
+        .col-tenthousands { background-color: #ead1dc; }
+
+        .minus-sign { position: absolute; right: 10px; font-weight: bold; color: #c0392b; }
+
+        /* مربعات الإجابة تحت الجدول مباشرة */
+        .result-input {
+            width: 100%; height: 100%; border: none; text-align: center;
+            font-size: 26px; font-weight: bold; outline: none; background: transparent;
+        }
+
+        /* حقل تعديل الرقم عند الاستلاف */
+        .borrow-edit {
+            width: 48px; height: 40px; font-size: 20px; font-weight: bold; text-align: center;
+            border: 2px dashed #e74c3c; background: #fffdfd; border-radius: 6px; outline: none;
+        }
+        .borrow-highlight {
+            box-shadow: inset 0 0 0 3px #e74c3c;
+        }
+
+        /* صندوق دينز المنسق */
+        .denes-container { border: 2px solid #000; border-top: none; display: flex; flex-direction: column; }
+        .denes-row { display: flex; border-bottom: 2px solid #000; min-height: 140px; }
+        .denes-cell { 
+            border-left: 2px solid #000; 
+            display: flex; flex-wrap: wrap; align-content: center; 
+            justify-content: center; padding: 8px; box-sizing: border-box;
+        }
+        .denes-cell:last-child { border-left: none; }
+
+        /* المكعبات */
+        .thousands-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; }
+        .block-thousand { width: 22px; height: 22px; background-color: #e67e22; border: 1px solid #d35400; }
+        .hundreds-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+        .block-hundred { width: 25px; height: 25px; background-color: #11babb; border: 1px solid #088a8a; }
+        .block-ten { width: 8px; height: 50px; background-color: #11babb; margin: 2px; }
+        .block-one { width: 14px; height: 14px; background-color: #11babb; margin: 2px; }
+
+        .controls { margin-top: 25px; text-align: center; }
+        .final-total-box { padding: 12px; font-size: 22px; width: 220px; text-align: center; border: 3px solid #000; margin-bottom: 15px; }
+        
+        button.action-btn { padding: 10px 25px; font-size: 18px; cursor: pointer; border: 2px solid #000; background: #eee; margin: 5px; font-weight: bold; border-radius: 6px; }
+        .btn-check { background-color: #27ae60; color: white; }
+
+        .footer-credits { margin-top: 30px; text-align: center; border-top: 2px solid #333; padding-top: 15px; }
+        
+        #feedback { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 40px; border-radius: 20px; font-size: 35px; font-weight: bold; z-index: 1000; text-align: center; }
+        .correct { background: #d4edda; color: #155724; border: 8px solid #2ecc71; }
+        .wrong { background: #f8d7da; color: #721c24; border: 8px solid #e74c3c; }
+    </style>
+</head>
+<body>
+
+<main class="main-container">
+    <div class="header" id="problem-text">تحميل...</div>
+
+    <div class="mode-selector">
+        <button class="mode-btn" id="btn-3-no" onclick="setMode(3, false)">3 خانات (بدون استلاف)</button>
+        <button class="mode-btn" id="btn-3-yes" onclick="setMode(3, true)">3 خانات (بالاستلاف)</button>
+        <button class="mode-btn active" id="btn-4-no" onclick="setMode(4, false)">4 خانات (بدون استلاف)</button>
+        <button class="mode-btn" id="btn-4-yes" onclick="setMode(4, true)">4 خانات (بالاستلاف)</button>
+        <button class="mode-btn" id="btn-5-no" onclick="setMode(5, false)">5 خانات (بدون استلاف)</button>
+        <button class="mode-btn" id="btn-5-yes" onclick="setMode(5, true)">5 خانات (بالاستلاف)</button>
+    </div>
+
+    <div id="borrow-alert" class="borrow-alert"></div>
+
+    <!-- جدول الحساب الموحد للطرح -->
+    <table class="master-table">
+        <tr id="row-headers"></tr>
+        <tr id="row-n1"></tr>
+        <tr id="row-n2"></tr>
+        <tr id="row-ans"></tr>
+    </table>
+
+    <!-- صندوق دينز بنفس محاذاة الأعمدة -->
+    <div class="denes-container">
+        <div class="denes-row" id="denes-row-1"></div>
+        <div class="denes-row" id="denes-row-2"></div>
+    </div>
+
+    <div class="controls">
+        <input type="number" id="final-sum" class="final-total-box" placeholder="الناتج النهائي"><br>
+        <button class="action-btn btn-check" onclick="check()">تحقق من الإجابة ✅</button>
+        <button class="action-btn" onclick="generate()">مسألة جديدة ➖</button>
+    </div>
+
+    <footer class="footer-credits">
+        <p>الأستاذ / خالد آل ظافر</p>
+        <p>مدرسة الإمام نافع الابتدائية لتحفيظ القرآن الكريم</p>
+    </footer>
+</main>
+
+<div id="feedback"></div>
+
+<script>
+    let numA, numB, currentDigits = 4, isBorrowMode = false;
+    let currentN1Digits = [];
+    let originalN1Digits = [];
+    let n2Digits = [];
+    const colClasses = ['col-ones', 'col-tens', 'col-hundreds', 'col-thousands', 'col-tenthousands'];
+    const colNames = ['آحاد', 'عشرات', 'مئات', 'ألوف', 'عشرات الألوف'];
+    const types = ['o', 't', 'h', 'th', 'th'];
+
+    function setMode(digits, borrow) {
+        currentDigits = digits;
+        isBorrowMode = borrow;
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        let btnId = `btn-${digits}-${borrow ? 'yes' : 'no'}`;
+        document.getElementById(btnId).classList.add('active');
+        generate();
+    }
+
+    function draw(id, count, type) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = "";
+        if (isNaN(count) || count < 0) count = 0;
+        let html = '';
+        if (type === 'th') {
+            html = '<div class="thousands-grid">';
+            for (let i = 0; i < count; i++) html += `<div class="block-thousand"></div>`;
+            html += '</div>';
+        } else if (type === 'h') {
+            html = '<div class="hundreds-grid">';
+            for (let i = 0; i < count; i++) html += `<div class="block-hundred"></div>`;
+            html += '</div>';
+        } else {
+            for (let i = 0; i < count; i++) {
+                html += `<div class="block-${type === 't' ? 'ten' : 'one'}"></div>`;
+            }
+        }
+        el.innerHTML = html;
+    }
+
+    function onEditDigit(i, value) {
+        const parsed = parseInt(value, 10);
+        const t = (i === 3 || i === 4) ? 'th' : types[i];
+
+        if (!isNaN(parsed) && parsed >= 0) {
+            currentN1Digits[i] = parsed;
+            draw(`v1-${i}`, parsed, t);
+        } else if (value.trim() === '') {
+            currentN1Digits[i] = originalN1Digits[i];
+            draw(`v1-${i}`, originalN1Digits[i], t);
+        }
+        updateBorrowAlert();
+    }
+
+    function applyBorrow(i) {
+        if (i + 1 >= currentDigits) return;
+        if (currentN1Digits[i + 1] <= 0) {
+            // إذا كانت الخانة المجاورة صفراً، ننبه الطالب للاستلاف من الخانة التي تليها أولاً
+            applyBorrow(i + 1);
+            return;
+        }
+        // إنقاص 1 من الخانة اللاحقة وإضافة 10 للخانة الحالية
+        currentN1Digits[i + 1] -= 1;
+        currentN1Digits[i] += 10;
+
+        const inputPrev = document.getElementById(`edit-${i}`);
+        const inputNext = document.getElementById(`edit-${i + 1}`);
+        if (inputPrev) inputPrev.value = currentN1Digits[i];
+        if (inputNext) inputNext.value = currentN1Digits[i + 1];
+
+        draw(`v1-${i}`, currentN1Digits[i], (i === 3 || i === 4) ? 'th' : types[i]);
+        draw(`v1-${i + 1}`, currentN1Digits[i + 1], ((i + 1) === 3 || (i + 1) === 4) ? 'th' : types[i + 1]);
+
+        updateBorrowAlert();
+    }
+
+    function updateBorrowAlert() {
+        const alertBox = document.getElementById('borrow-alert');
+        document.querySelectorAll('#row-n1 td').forEach(td => td.classList.remove('borrow-highlight'));
+
+        if (!isBorrowMode) {
+            alertBox.style.display = 'none';
+            return;
+        }
+
+        let needIdx = -1;
+        for (let i = 0; i < currentDigits; i++) {
+            if (currentN1Digits[i] < n2Digits[i]) {
+                needIdx = i;
+                break;
+            }
+        }
+
+        if (needIdx !== -1 && needIdx + 1 < currentDigits) {
+            const fromIdx = needIdx + 1;
+            const needName = colNames[needIdx];
+            const fromName = colNames[fromIdx];
+            const nextCell = document.getElementById(`n1-${fromIdx}`);
+            if (nextCell) nextCell.classList.add('borrow-highlight');
+
+            alertBox.innerHTML = `⚠️ تنبيه: رقم خانة <strong>${needName}</strong> (${currentN1Digits[needIdx]}) أصغر من (${n2Digits[needIdx]}). استلف 1 من خانة <strong>${fromName}</strong> وعدّلها بنقص 1 (لتصبح ${currentN1Digits[fromIdx] - 1}) وأضف 10 لـ <strong>${needName}</strong> (لتصبح ${currentN1Digits[needIdx] + 10}). <button onclick="applyBorrow(${needIdx})">استلف الآن (-1)</button>`;
+            alertBox.style.display = 'block';
+        } else {
+            alertBox.style.display = 'none';
+        }
+    }
+
+    function generate() {
+        let min = Math.pow(10, currentDigits - 1);
+        let max = Math.pow(10, currentDigits) - 1;
+
+        let valid = false;
+        while (!valid) {
+            numA = Math.floor(Math.random() * (max - min)) + min;
+            numB = Math.floor(Math.random() * (max - min)) + min;
+
+            if (numA <= numB) continue;
+
+            const s1 = numA.toString().padStart(currentDigits, '0');
+            const s2 = numB.toString().padStart(currentDigits, '0');
+
+            let hasBorrow = false;
+            for (let i = 0; i < currentDigits; i++) {
+                let idx = currentDigits - 1 - i;
+                if (parseInt(s1[idx]) < parseInt(s2[idx])) {
+                    hasBorrow = true;
+                    break;
+                }
+            }
+
+            if (isBorrowMode && hasBorrow) valid = true;
+            if (!isBorrowMode && !hasBorrow) valid = true;
+        }
+
+        const s1 = numA.toString().padStart(currentDigits, '0');
+        const s2 = numB.toString().padStart(currentDigits, '0');
+
+        document.getElementById('problem-text').innerText = `أوجد ناتج طرح: ${numA} - ${numB}`;
+
+        let hHtml = '', n1Html = '', n2Html = '', ansHtml = '', d1Html = '', d2Html = '';
+        currentN1Digits = [];
+        originalN1Digits = [];
+        n2Digits = [];
+
+        for (let i = 0; i < currentDigits; i++) {
+            let idx = currentDigits - 1 - i; // الترتيب من اليمين
+            let cClass = colClasses[i];
+            let cName = colNames[i];
+            
+            hHtml += `<th class="${cClass}">${cName}</th>`;
+
+            let val1 = parseInt(s1[idx]);
+            let val2 = parseInt(s2[idx]);
+            currentN1Digits.push(val1);
+            originalN1Digits.push(val1);
+            n2Digits.push(val2);
+
+            let plusSign = (i === currentDigits - 1) ? `<span class="minus-sign">-</span> ` : '';
+
+            // العدد الأول يمكن تعديله في الاستلاف وتتغير قطع دينز تلقائياً
+            let n1Content = val1;
+            if (isBorrowMode) {
+                n1Content = `<span style="text-decoration: line-through; color: #c0392b; margin-left: 5px;">${val1}</span><input type="text" id="edit-${i}" class="borrow-edit" placeholder="؟" oninput="onEditDigit(${i}, this.value)">`;
+            }
+
+            n1Html += `<td id="n1-${i}" class="${cClass}">${n1Content}</td>`;
+            n2Html += `<td id="n2-${i}" class="${cClass}">${plusSign}${val2}</td>`;
+            ansHtml += `<td class="${cClass}"><input type="text" id="ans-${i}" class="result-input" placeholder="؟"></td>`;
+
+            let widthPct = (100 / currentDigits) + '%';
+            d1Html += `<div class="denes-cell ${cClass}" style="width: ${widthPct};" id="v1-${i}"></div>`;
+            d2Html += `<div class="denes-cell ${cClass}" style="width: ${widthPct};" id="v2-${i}"></div>`;
+        }
+
+        document.getElementById('row-headers').innerHTML = hHtml;
+        document.getElementById('row-n1').innerHTML = n1Html;
+        document.getElementById('row-n2').innerHTML = n2Html;
+        document.getElementById('row-ans').innerHTML = ansHtml;
+        document.getElementById('denes-row-1').innerHTML = d1Html;
+        document.getElementById('denes-row-2').innerHTML = d2Html;
+
+        for (let i = 0; i < currentDigits; i++) {
+            let t = (i === 3 || i === 4) ? 'th' : types[i];
+            draw(`v1-${i}`, currentN1Digits[i], t);
+            draw(`v2-${i}`, n2Digits[i], t);
+        }
+
+        updateBorrowAlert();
+
+        document.getElementById('final-sum').value = "";
+        document.getElementById('feedback').style.display = 'none';
+    }
+
+    function check() {
+        const userSum = parseInt(document.getElementById('final-sum').value);
+        const fb = document.getElementById('feedback');
+        const correctSum = numA - numB;
+
+        if (userSum === correctSum) {
+            fb.innerHTML = "ممتاز يابطل! إجابة صحيحة ✅";
+            fb.className = "correct";
+            fb.style.display = "block";
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+        } else {
+            fb.innerHTML = "حاول مرةً اخرى يابطل ❌";
+            fb.className = "wrong";
+            fb.style.display = "block";
+        }
+        setTimeout(() => fb.style.display = "none", 3000);
+    }
+
+    window.onload = () => setMode(4, false);
+</script>
+
+</body>
+</html>
+```[cite: 1]
